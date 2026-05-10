@@ -1,0 +1,36 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        // 配置1：uvicorn 模块方式启动
+        // 部署用 uvicorn app.main:app --host 0.0.0.0 --port 8000
+        {
+            "name": "Python -m uvicorn: FastAPI",
+            "type": "debugpy",
+            "request": "launch",
+            "module": "uvicorn",
+            "args": [
+                "app.main:app",
+                "--reload"
+            ],
+            "console": "integratedTerminal",
+            "justMyCode": true,
+            "env": {
+                "PYTHONPATH": "${workspaceFolder}",
+                "PYTHONPYCACHEPREFIX" : "${workspaceFolder}/.pycache"
+            }
+        },
+        // 配置2：直接运行 main.py
+        {
+            "name": "FastAPI: run main.py",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/app/main.py",
+            "console": "integratedTerminal",
+            "justMyCode": true,
+            "env": {
+                "PYTHONPATH": "${workspaceFolder}",
+                "PYTHONPYCACHEPREFIX" : "${workspaceFolder}/.pycache"
+            }
+        }
+    ]
+}
