@@ -76,7 +76,7 @@ from openai import OpenAI  # OpenAI官方客户端（兼容格式）
 
 # 阿里云Embedding模型（LangChain封装）
 from langchain_community.embeddings import DashScopeEmbeddings
-
+from pydantic import SecretStr
 
 # =============================================================================
 # 第五部分：获取模型客户端的函数
@@ -118,10 +118,12 @@ def get_lc_model_client(
     
     if debug:
         print(f"平台: {base_url}, 模型: {model}, 温度: {temperature}, Key: {api_key}")
-    
+        
+    secure_api_key = SecretStr(api_key) if api_key else None
+
     # 创建LangChain的ChatOpenAI对象
     return ChatOpenAI(
-        api_key=api_key,
+        api_key=secure_api_key,
         base_url=base_url,
         model=model,
         temperature=temperature,

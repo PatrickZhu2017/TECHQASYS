@@ -383,6 +383,52 @@
             font-size: 0.7rem;
         }
     </style>
+    <script>
+        // 生成设备唯一ID
+        function generateDeviceId() {
+            const components = [
+                navigator.userAgent,
+                navigator.languages.join(','),
+                new Date().getTimezoneOffset(),
+                screen.width + 'x' + screen.height,
+                navigator.hardwareConcurrency || 'unknown'
+            ];
+            
+            // 使用SHA-256生成哈希
+            const data = new TextEncoder().encode(components.join('|'));
+            return crypto.subtle.digest('SHA-256', data)
+                .then(hash => {
+                    const hex = Array.from(new Uint8Array(hash))
+                        .map(b => b.toString(16).padStart(2, '0'))
+                        .join('');
+                    return hex.substr(0, 16); // 取前16位作为设备ID
+                });
+        }
+    
+        // 设置cookie
+        function setCookie(name, value, days) {
+            const d = new Date();
+            d.setTime(d.getTime() + (days * 24 * 60 * 60 * 1000));
+            const expires = "expires=" + d.toUTCString();
+            document.cookie = name + "=" + value + ";" + expires + ";path=/";
+        }
+    
+        // 初始化设备ID
+        document.addEventListener('DOMContentLoaded', async () => {
+            if (!document.cookie.includes('user_id=')) {
+                try {
+                    const deviceId = await generateDeviceId();
+                    setCookie('user_id', deviceId, 365);
+                    console.log('已创建用户ID:', deviceId);
+                } catch (error) {
+                    // 降级方案：使用随机UUID
+                    const fallbackId = crypto.randomUUID();
+                    setCookie('user_id', fallbackId, 365);
+                    console.warn('设备ID生成失败，使用随机ID:', fallbackId);
+                }
+            }
+        });
+    </script>
 </head>
 <body>
     <!-- 左侧边栏 -->
@@ -490,7 +536,7 @@
             // 显示打字指示器
             showTypingIndicator();
             try {
-                const response = await fetch('/chat/', {
+                const response = await fetch('/app/v1/chat/', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ message: text })
