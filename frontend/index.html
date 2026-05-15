@@ -520,7 +520,6 @@
             this.style.height = (this.scrollHeight > 200 ? 200 : this.scrollHeight) + 'px';
         });
 
-        // 发送消息函数
         async function sendMessage() {
             const text = userInput.value.trim();
             if (!text) return;
@@ -528,28 +527,51 @@
             sendButton.disabled = true;
             // 添加用户消息到聊天容器
             addUserMessage(text);
-            
             // 清空输入框并重置高度
             userInput.value = '';
             userInput.style.height = 'auto';
-            
+
             // 显示打字指示器
             showTypingIndicator();
+
             try {
+                // 发起 fetch 请求
                 const response = await fetch('/app/v1/chat/', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ message: text })
                 });
+                
+                // 获取读取器
+                const reader = response.body.getReader();
+                // 创建文本解码器
+                const decoder = new TextDecoder("utf-8");
+                
+                hideTypingIndicator();
+                outputDiv = addAIMessage();
+                outputDiv.innerText = ""; // 清空提示
 
-                const data = await response.json();
-                addAIMessage(data.response);
+                // 循环读取数据
+                while (true) {
+                    const { done, value } = await reader.read();
+                    
+                    // 如果 done 为 true，说明后端传输完毕
+                    if (done) {
+                        outputDiv.innerText += "\n[传输完成]";
+                        break;
+                    }
+                    
+                    // 解码后端传来的二进制数据块并渲染到页面
+                    const chunk = decoder.decode(value, { stream: true });
+                    outputDiv.innerText += chunk;
+                    
+                    // 自动滚动到底部
+                    scrollToBottom();
+                }
             } catch (error) {
-                addAIMessage('抱歉，服务暂时不可用，请稍后重试。');
-            } finally {
-                sendButton.disabled = userInput.value.trim().length === 0;
+                console.error("流式请求失败:", error);
+                outputDiv.innerText += "\n[请求出错]";
             }
-            hideTypingIndicator();
         }
 
         // 添加用户消息
@@ -589,7 +611,7 @@
             messageDiv.appendChild(contentDiv);
             chatMessages.appendChild(messageDiv);
             
-            scrollToBottom();
+            return contentDiv;
         }
 
         // 显示打字指示器
@@ -646,19 +668,6 @@
                     break;
                 }
             }
-            
-            // 添加欢迎消息
-            const welcomeMsg = document.createElement('div');
-            welcomeMsg.className = 'message ai-message';
-            welcomeMsg.innerHTML = `
-                <div class="avatar ai-avatar">
-                    <i class="fas fa-robot"></i>
-                </div>
-                <div class="message-content">
-                    你好！这是一个新的对话。请告诉我你需要帮助什么。
-                </div>
-            `;
-            chatMessages.appendChild(welcomeMsg);
             
             // 更新侧边栏活动状态
             document.querySelectorAll('.history-item').forEach(item => {

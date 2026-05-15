@@ -25,6 +25,7 @@ ALI_TONGYI_URL = "https://dashscope.aliyuncs.com/compatible-mode/v1"
 
 # 对话模型（用于回答问题）
 ALI_TONGYI_MAX_MODEL = "qwen3.5-flash"           # 最大版本
+ALI_TONGYI_FLASH_MODEL = "qwen3.5-flash"         # 最大版本
 ALI_TONGYI_TURBO_MODEL = "qwen3.5-flash"         # 轻量版（默认使用）
 
 # DeepSeek系列模型（通过阿里云调用）
@@ -133,7 +134,7 @@ def get_lc_model_client(
 
 # 获取阿里云DeepSeek模型客户端（LangChain版）
 def get_ali_model_client(
-    model=ALI_TONGYI_DEEPSEEK_V3,
+    model=ALI_TONGYI_FLASH_MODEL,
     temperature=0.7,
     verbose=False,
     debug=False
