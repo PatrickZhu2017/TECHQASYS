@@ -533,6 +533,17 @@
 
             // 显示打字指示器
             showTypingIndicator();
+            let outputDiv;
+            function addMessageToDiv(text, outputDiv) {
+                if (outputDiv == null) {
+                    hideTypingIndicator();
+                    outputDiv = addAIMessage(text);
+                }
+                else {
+                    outputDiv.innerText += text;
+                }
+                return outputDiv;
+            }
 
             try {
                 // 发起 fetch 请求
@@ -546,31 +557,25 @@
                 const reader = response.body.getReader();
                 // 创建文本解码器
                 const decoder = new TextDecoder("utf-8");
-                
-                hideTypingIndicator();
-                outputDiv = addAIMessage();
-                outputDiv.innerText = ""; // 清空提示
 
                 // 循环读取数据
                 while (true) {
                     const { done, value } = await reader.read();
                     
-                    // 如果 done 为 true，说明后端传输完毕
                     if (done) {
-                        outputDiv.innerText += "\n[传输完成]";
-                        break;
+                        break; // 后端传输完毕
                     }
                     
                     // 解码后端传来的二进制数据块并渲染到页面
                     const chunk = decoder.decode(value, { stream: true });
-                    outputDiv.innerText += chunk;
+                    outputDiv = addMessageToDiv(chunk, outputDiv);
                     
                     // 自动滚动到底部
                     scrollToBottom();
                 }
             } catch (error) {
                 console.error("流式请求失败:", error);
-                outputDiv.innerText += "\n[请求出错]";
+                addMessageToDiv("[请求出错]", outputDiv);
             }
         }
 

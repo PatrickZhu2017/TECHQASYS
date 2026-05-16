@@ -44,7 +44,7 @@ async def chat_api(request: Request):
             logging.error(f"获取历史记录失败: {e}")
             full_prompt = message  # 降级处理
         
-        # 3. 真正的流式生成器（核心改进点）
+        # 3. 流式生成器
         async def event_generator():
             nonlocal full_prompt  # 如果需要在内部修改外部变量可加，这里仅读取
             response = get_completion(full_prompt)
