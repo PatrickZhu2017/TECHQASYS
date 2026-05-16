@@ -1,12 +1,13 @@
 # 接收用户提问的API接口
-from fastapi import APIRouter, Request, HTTPException
+from fastapi import APIRouter, Request, HTTPException, BackgroundTasks
 from fastapi.responses import StreamingResponse
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 import logging
 
 from app.services import get_completion
-from app.utils.reme_client import ReMeClient
+from app.utils.reme_client import ReMeClient, SaveRecordToReMe
+from app.repositories.chat_repository import save_chat_record
 
 router = APIRouter()
 
@@ -20,7 +21,7 @@ async def chat_page(request: Request):
     )
 
 @router.post("/")
-async def chat_api(request: Request):
+async def chat_api(request: Request, background_tasks: BackgroundTasks):
     # 1. 基础校验与参数获取
     user_id = request.cookies.get("user_id")
     if not user_id:
@@ -33,10 +34,10 @@ async def chat_api(request: Request):
     
     print(f"用户[{user_id}]提问:", message)
     
-    # 2. 初始化客户端与获取历史记录
-    reme_client = ReMeClient()
     try:
         try:
+            # 2. 从ReMe获取历史记录
+            reme_client = ReMeClient()
             history = await reme_client.get_history(user_id)
             context = "\n".join([f"Q: {item['question']}\nA: {item['answer']}" for item in history])
             full_prompt = f"{context}\n\nQ: {message}\nA:"
@@ -66,12 +67,10 @@ async def chat_api(request: Request):
                 yield chunk_message
             
             print("\nAI回答结束")
-            
-            # 4. 生成器执行完毕后，在后端保存完整的问答记录
-            try:
-                await reme_client.save_record(user_id, message, answer_str)
-            except Exception as e:
-                logging.error(f"保存记录失败: {e}")
+
+            # 4. 生成器执行完毕后，将写入记忆/保存历史记录扔给后台完成
+            background_tasks.add_task(SaveRecordToReMe, user_id, message, answer_str)
+            background_tasks.add_task(save_chat_record, message, answer_str)
 
         # 5. 返回流式响应
         return StreamingResponse(event_generator(), media_type="text/event-stream")

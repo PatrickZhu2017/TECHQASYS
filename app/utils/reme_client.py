@@ -2,6 +2,10 @@ import httpx
 import logging
 from tenacity import retry, stop_after_attempt, wait_exponential
 
+def SaveRecordToReMe(userId: str, sQuestion: str, sAnswer: str):
+    reme_client = ReMeClient()
+    reme_client.save_record(user_id=userId, question=sQuestion, answer=sAnswer)
+
 class ReMeClient:
     def __init__(self, base_url="http://localhost:8002"):
         self.base_url = base_url

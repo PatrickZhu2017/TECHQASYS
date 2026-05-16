@@ -14,6 +14,4 @@ def get_completion(prompt):
     # 调用API生成回答
     response = client.invoke(messages, temperature=0, stream=True)
 
-    # 从响应中提取AI的回答文本
-    # response.choices[0] 是第一个回答选项
     return response
