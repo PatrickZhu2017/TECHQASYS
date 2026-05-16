@@ -1,7 +1,10 @@
 from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
 from app.api.v1.chat import router
 
 app = FastAPI(title="Tech QA System")
+
+app.mount("/static", StaticFiles(directory="frontend"), name="static")
 
 app.include_router(
     router,
