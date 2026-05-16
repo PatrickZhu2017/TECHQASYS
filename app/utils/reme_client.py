@@ -2,9 +2,12 @@ import httpx
 import logging
 from tenacity import retry, stop_after_attempt, wait_exponential
 
-def SaveRecordToReMe(userId: str, sQuestion: str, sAnswer: str):
-    reme_client = ReMeClient()
-    reme_client.save_record(user_id=userId, question=sQuestion, answer=sAnswer)
+async def SaveRecordToReMe(userId: str, sQuestion: str, sAnswer: str):
+    try :
+        reme_client = ReMeClient()
+        await reme_client.save_record(user_id=userId, question=sQuestion, answer=sAnswer)
+    finally:
+        await reme_client.close() # 确保关闭客户端连接
 
 class ReMeClient:
     def __init__(self, base_url="http://localhost:8002"):
