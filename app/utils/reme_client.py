@@ -2,10 +2,10 @@ import httpx
 import logging
 from tenacity import retry, stop_after_attempt, wait_exponential
 
-async def SaveRecordToReMe(userId: str, sQuestion: str, sAnswer: str):
+async def save_record_to_reme(user_id: str, question: str, answer: str):
     try :
         reme_client = ReMeClient()
-        await reme_client.save_record(user_id=userId, question=sQuestion, answer=sAnswer)
+        await reme_client.save_record(user_id=user_id, question=question, answer=answer)
     finally:
         await reme_client.close() # 确保关闭客户端连接
 
@@ -47,7 +47,7 @@ class ReMeClient:
             return True
         except httpx.RequestError as e:
             logging.error(f"ReMe记录保存请求失败: {e}")
-            return False
+            raise
         except httpx.HTTPStatusError as e:
             logging.error(f"ReMe记录保存错误响应: {e.response.text}")
             return False
